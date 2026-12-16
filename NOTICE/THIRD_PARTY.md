@@ -1,6 +1,6 @@
 # 서드파티 구성요소와 라이선스 / Third-party components
 
-**이 저장소의 자체 코드**(services/, scripts/, config/ 의 우리 룰·디코더·템플릿, site/, Makefile, compose 중 직접 작성한 파일)는
+**이 저장소의 자체 코드**(services/, scripts/, config/ 의 우리 룰·디코더·템플릿, Makefile, compose 중 직접 작성한 파일)는
 [Apache License 2.0](../LICENSE) 으로 공개합니다. 아래 서드파티 구성요소는 각자의 라이선스를 따르며,
 Apache-2.0 이 그 라이선스를 바꾸지 않습니다. 특히 `config/wazuh/upstream-v4.14.11/` 의 파일은 wazuh-docker 에서
 복사한 것으로 **GPL-2.0** 이 그대로 적용됩니다(`wazuh-docker-LICENSE` 동봉).
@@ -28,8 +28,6 @@ Wazuh 커스터마이즈는 설정·룰·디코더 데이터 파일로만 합니
 | bcrypt | 〃 | 렌더링 시 Wazuh 내부 사용자 해시 생성 | Apache-2.0 |
 | pytest / ruff | requirements-dev.txt | 개발·테스트 전용 | MIT |
 | gitleaks | 8.30.1 | 개발 도구(저장소에 미포함) | MIT |
-| Pretendard (site/ 웹폰트) | 1.3.9 | 홈페이지가 jsDelivr CDN 에서 불러옴(저장소에 미포함) | SIL Open Font License 1.1 |
-| Space Grotesk (site/ 웹폰트) | — | 홈페이지가 Google Fonts 에서 불러옴(저장소에 미포함) | SIL Open Font License 1.1 |
 
 GPL 구성요소는 수정 없이 별도 프로세스(컨테이너)로 실행하며, 우리 코드(collector/notifier)는 HTTP·파일·syslog 로만 연동합니다.
 고객 납품 시 이 표와 각 라이선스 원문을 함께 전달합니다(Phase 3 bundle 에서 자동 수집 예정).
