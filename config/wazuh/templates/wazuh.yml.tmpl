@@ -1,0 +1,8 @@
+# 업스트림 single-node/config/wazuh_dashboard/wazuh.yml 기반. 비밀번호만 .env 에서 주입.
+hosts:
+  - 1513629884013:
+      url: "https://wazuh.manager"
+      port: 55000
+      username: wazuh-wui
+      password: "{{WAZUH_API_PASSWORD}}"
+      run_as: true

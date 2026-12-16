@@ -1,0 +1,18 @@
+# 비밀·런타임 산출물 (절대 커밋 금지)
+.env
+.run/
+compose/.versions.env
+*.pem
+*.key
+# 파이썬
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+dist/
+# 빈 placeholder(PIP_CA_BUNDLE 미지정 시 쓰는 빈 CA 파일)는 예외
+!compose/no-extra-ca.pem
+# 비공개 사업 문서(원가·가격 산정·내부 계획). 공개 저장소에 올리지 않는다
+docs/security-allrounder-claude-code-spec.md

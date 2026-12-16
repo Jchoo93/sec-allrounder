@@ -1,0 +1,174 @@
+# sec-allrounder 공통 레이어. docker-compose.wazuh.yml 과 함께 쓴다 (Makefile 참조).
+# 이미지 값은 versions.lock.yaml -> compose/.versions.env. 비밀값은 .env.
+# 호스트에 게시하지 않는 포트: 5432(postgres), 2801(falcosidekick, 인증 없음), 8765(falco health).
+name: secallr
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SECALLR_SUBNET}
+
+services:
+  # ── 업스트림 서비스: 정의는 docker-compose.wazuh.yml. 여기서는 healthcheck·룰 데이터 마운트만 덧붙인다 ──
+  wazuh.manager:
+    volumes:
+      - ../config/wazuh/rules/secallr_rules.xml:/wazuh-config-mount/etc/rules/secallr_rules.xml:ro
+      - ../config/wazuh/decoders/secallr_decoders.xml:/wazuh-config-mount/etc/decoders/secallr_decoders.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/var/ossec/bin/wazuh-control status | grep -q 'wazuh-analysisd is running' && /var/ossec/bin/wazuh-control status | grep -q 'wazuh-remoted is running'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+  wazuh.indexer:
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -o /dev/null -w '%{http_code}' https://localhost:9200 | grep -qE '^(200|401)$'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+  wazuh.dashboard:
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -o /dev/null -w '%{http_code}' https://localhost:5601/app/login | grep -qE '^(200|302)$'"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 90s
+
+  # ── Falco (Linux + modern_ebpf 전용. macOS/권한 부족 환경은 lite 프로필로 제외) ──
+  falco:
+    image: ${FALCO}
+    profiles: ["falco"]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [SYS_ADMIN, SYS_RESOURCE, SYS_PTRACE]   # modern_ebpf 최소 집합 (스펙 2.4.1)
+    command:
+      - falco
+      - -o
+      - engine.kind=modern_ebpf
+      - -o
+      - json_output=true
+      - -o
+      - http_output.enabled=true
+      - -o
+      - http_output.url=http://falcosidekick:2801/
+      - -o
+      - webserver.enabled=true
+    volumes:
+      - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - /var/run/docker.sock:/host/var/run/docker.sock:ro   # 컨테이너 메타데이터용. ro 라도 root 등가 → 고객 승인 항목
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+      - ../config/falco/rules.d:/etc/falco/rules.d:ro
+    depends_on:
+      falcosidekick:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8765/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  falcosidekick:
+    image: ${FALCOSIDEKICK}
+    restart: unless-stopped
+    environment:
+      WEBHOOK_ADDRESS: http://collector:8080/v1/ingest/falco
+      WEBHOOK_MINIMUMPRIORITY: debug
+      SYSLOG_HOST: wazuh.manager          # Wazuh 4.x 전용 경로 (5.x 전환 시 이 4줄 삭제)
+      SYSLOG_PORT: "514"
+      SYSLOG_PROTOCOL: udp
+      SYSLOG_FORMAT: json
+    depends_on:
+      collector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:2801/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── 우리 레이어 ──
+  postgres:
+    image: ${POSTGRES}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  collector:
+    image: ${COLLECTOR}
+    build:
+      context: ../services
+      dockerfile: Dockerfile
+      target: collector
+      args:
+        PYTHON_BASE: ${PYTHON_BASE}
+      secrets: [pip_ca]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"     # 인증 없는 수집 API → 기본은 로컬만. 원격 수집은 Phase 3(TLS+토큰)
+    group_add: ["999"]            # wazuh 그룹: alerts.json 읽기 전용 접근
+    environment:
+      TENANT_ID: ${TENANT_ID}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      WAZUH_ALERTS_PATH: /wazuh-logs/alerts/alerts.json
+      WAZUH_MIN_LEVEL: ${WAZUH_MIN_LEVEL:-7}
+    volumes:
+      - wazuh_logs:/wazuh-logs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  notifier:
+    image: ${NOTIFIER}
+    build:
+      context: ../services
+      dockerfile: Dockerfile
+      target: notifier
+      args:
+        PYTHON_BASE: ${PYTHON_BASE}
+      secrets: [pip_ca]
+    restart: unless-stopped
+    environment:
+      TENANT_ID: ${TENANT_ID}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      NOTIFY_MIN_SEVERITY: ${NOTIFY_MIN_SEVERITY:-high}
+      NOTIFY_WINDOW_SECONDS: ${NOTIFY_WINDOW_SECONDS:-60}
+    depends_on:
+      collector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "notifier.health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata: {}
+
+secrets:
+  pip_ca:   # 빌드 전용. 기본은 빈 파일(추가 CA 없음)
+    file: ${PIP_CA_BUNDLE:-./no-extra-ca.pem}

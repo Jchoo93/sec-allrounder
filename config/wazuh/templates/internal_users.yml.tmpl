@@ -1,0 +1,18 @@
+---
+# 업스트림 single-node/config/wazuh_indexer/internal_users.yml 기반.
+# 해시는 scripts/render_config.py 가 .env 의 비밀번호로 생성한다. 데모 계정(kibanaro, logstash, readall, snapshotrestore)은 제거.
+_meta:
+  type: "internalusers"
+  config_version: 2
+
+admin:
+  hash: "{{ADMIN_HASH}}"
+  reserved: true
+  backend_roles:
+  - "admin"
+  description: "admin user"
+
+kibanaserver:
+  hash: "{{KIBANASERVER_HASH}}"
+  reserved: true
+  description: "kibanaserver user"

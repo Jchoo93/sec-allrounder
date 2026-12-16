@@ -1,0 +1,15 @@
+# sec-allrounder Falco 커스텀 룰 (데이터). 기본 룰(falco_rules.yaml)은 그대로 두고 추가만 한다.
+# 데모·영업 시나리오용: 컨테이너 안에서 민감 파일을 읽으면 Error(=정규화 high)로 올린다.
+- list: secallr_sensitive_files
+  items: [/etc/shadow, /etc/sudoers, /root/.ssh/id_rsa, /root/.ssh/authorized_keys]
+
+- rule: SECALLR Sensitive file read in container
+  desc: 컨테이너 안의 프로세스가 민감 파일을 읽기 모드로 열었다 (sec-allrounder 데모/기본 정책)
+  condition: >
+    open_read and container and not container.id = host
+    and fd.name in (secallr_sensitive_files)
+  output: >
+    Sensitive file opened for reading in container (file=%fd.name user=%user.name
+    process=%proc.name container=%container.name image=%container.image.repository)
+  priority: ERROR
+  tags: [secallr, container, filesystem, mitre_credential_access, T1003]

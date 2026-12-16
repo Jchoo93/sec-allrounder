@@ -1,0 +1,33 @@
+# make test 전용. 운영 볼륨과 분리된 tmpfs Postgres(일회용)를 띄우고 pytest 를 돌린다.
+name: secallr-test
+services:
+  test-db:
+    image: ${POSTGRES}
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_DB: secallr_test
+      POSTGRES_HOST_AUTH_METHOD: trust   # 포트 게시 없음·tmpfs·테스트 종료 시 폐기
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d secallr_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    build:
+      context: ../services
+      dockerfile: Dockerfile
+      target: test
+      args:
+        PYTHON_BASE: ${PYTHON_BASE}
+      secrets: [pip_ca]
+    environment:
+      TEST_DATABASE_URL: postgresql://test@test-db:5432/secallr_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+
+secrets:
+  pip_ca:   # 빌드 전용. 기본은 빈 파일(추가 CA 없음)
+    file: ${PIP_CA_BUNDLE:-./no-extra-ca.pem}

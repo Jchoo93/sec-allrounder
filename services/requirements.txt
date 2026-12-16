@@ -1,0 +1,8 @@
+# 런타임 의존성 (라이선스: MIT/BSD/Apache-2.0, psycopg 만 LGPL-3.0 — NOTICE/THIRD_PARTY.md)
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.58.0
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+httpx==0.29.0
+bcrypt==5.1.0

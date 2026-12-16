@@ -1,0 +1,10 @@
+<!--
+  falcosidekick SYSLOG_FORMAT=json 출력 디코더 (데이터 파일, Wazuh 소스 수정 아님).
+  sidekick(Go log/syslog)은 "<pri>2026-12-16T14:06:41Z <host> Falco[<pid>]: {json}" (실측: 태그 대문자 Falco) 형식으로 보낸다.
+  Wazuh 4.14 pre-decoder 는 이 RFC3339 "Z" 타임스탬프를 syslog 헤더로 인식하지 못해(logtest 확인)
+  기본 json 디코더가 붙지 않는다 → 헤더를 건너뛰고 JSON_Decoder 를 적용한다.
+-->
+<decoder name="secallr-falcosidekick">
+  <prematch type="pcre2">^\S+ \S+ [Ff]alco\[\d+\]: (?={)</prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>

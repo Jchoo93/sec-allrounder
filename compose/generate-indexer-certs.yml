@@ -1,0 +1,12 @@
+# Wazuh App Copyright (C) 2017, Wazuh Inc. (License GPLv2)
+# 출처: wazuh/wazuh-docker v4.14.11 single-node/generate-indexer-certs.yml. 변경: 이미지 digest, 출력 경로(../.run/certs).
+services:
+  generator:
+    image: ${WAZUH_CERTS_GENERATOR}
+    hostname: wazuh-certs-generator
+    environment:
+      - CERT_TOOL_VERSION=4.14
+      - CERT_TOOL_REPOSITORY=${CERT_TOOL_REPOSITORY:-prod}
+    volumes:
+      - ../.run/certs/:/certificates/
+      - ../config/wazuh/upstream-v4.14.11/certs.yml:/config/certs.yml

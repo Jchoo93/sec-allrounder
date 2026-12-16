@@ -1,0 +1,25 @@
+<!-- sec-allrounder 커스텀 룰 (데이터). 100200-100299: Falco(falcosidekick syslog JSON) -->
+<group name="falco,secallr,">
+  <rule id="100200" level="3">
+    <decoded_as>secallr-falcosidekick</decoded_as>
+    <field name="uuid">\.+</field>
+    <field name="rule">\.+</field>
+    <field name="priority">\.+</field>
+    <description>Falco: $(rule)</description>
+  </rule>
+  <rule id="100201" level="12">
+    <if_sid>100200</if_sid>
+    <field name="priority">^Emergency$|^Alert$|^Critical$</field>
+    <description>Falco critical: $(rule)</description>
+  </rule>
+  <rule id="100202" level="10">
+    <if_sid>100200</if_sid>
+    <field name="priority">^Error$</field>
+    <description>Falco error: $(rule)</description>
+  </rule>
+  <rule id="100203" level="7">
+    <if_sid>100200</if_sid>
+    <field name="priority">^Warning$</field>
+    <description>Falco warning: $(rule)</description>
+  </rule>
+</group>

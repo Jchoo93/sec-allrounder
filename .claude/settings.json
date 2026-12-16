@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(docker compose down -v*)",
+      "Bash(rm -rf*)",
+      "Bash(git push --force*)",
+      "Read(.env)",
+      "Read(**/*.pem)",
+      "Read(**/secrets/**)"
+    ]
+  }
+}

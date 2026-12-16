@@ -1,0 +1,7 @@
+# prod 오버라이드 (Phase 1: 최소). Phase 3 에서 TLS·자원 제한·로그 회전을 여기에 넣는다.
+# dev 의 mock-slack 은 포함하지 않는다. SLACK_WEBHOOK_URL 이 비면 notifier 는 발송하지 않고 경고 로그만 남긴다.
+services:
+  collector:
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
+  notifier:
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }

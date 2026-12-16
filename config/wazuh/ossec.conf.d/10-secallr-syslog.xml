@@ -1,0 +1,10 @@
+<!-- sec-allrounder 추가 블록 (데이터). 업스트림 ossec.conf 뒤에 덧붙인다. Wazuh는 여러 <ossec_config> 블록을 허용한다.
+     falcosidekick -> UDP 514 syslog 수신 (Wazuh 4.x 전용 경로. 5.x 에서는 manager syslog 수신이 제거됨: ADR-001) -->
+<ossec_config>
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>udp</protocol>
+    <allowed-ips>{{SECALLR_SUBNET}}</allowed-ips>
+  </remote>
+</ossec_config>

@@ -1,0 +1,17 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S104", "S603", "S607", "S311", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S", "B017", "E731"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["collector", "notifier", "mock_slack", "secallr_common", "conftest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore:.*httpx2.*"]

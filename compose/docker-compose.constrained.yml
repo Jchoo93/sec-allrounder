@@ -1,0 +1,22 @@
+# 제한된 호스트 전용 오버라이드 (운영 금지).
+# 일부 CI·클라우드 샌드박스는 컨테이너 rlimit 을 올릴 권한(CAP_SYS_RESOURCE)이 없어
+# 공식 compose 의 memlock=-1, nofile=655360 에서 "error setting rlimit" 로 기동에 실패한다.
+# 그런 곳에서만 `make up CONSTRAINED=1` 로 이 파일을 덧붙여 호스트 한도 안으로 낮춘다.
+# 영향: indexer 메모리 잠금 불가(스왑 시 성능 저하), 동시 연결 수 상한 감소. 데모·검증 용도로만 쓴다.
+services:
+  wazuh.manager:
+    ulimits:
+      memlock:
+        soft: 8388608
+        hard: 8388608
+      nofile:
+        soft: 20000
+        hard: 20000
+  wazuh.indexer:
+    ulimits:
+      memlock:
+        soft: 8388608
+        hard: 8388608
+      nofile:
+        soft: 20000
+        hard: 20000

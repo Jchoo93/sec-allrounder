@@ -1,0 +1,7 @@
+# 기본 룰 + 런타임 비밀 경로 제외(.env, .run/ 은 .gitignore 대상이며 저장소에 들어가지 않는다)
+[extend]
+useDefault = true
+
+[allowlist]
+description = "runtime secrets that never enter git"
+paths = ['''^\.env$''', '''^\.run/''', '''^compose/\.versions\.env$''']

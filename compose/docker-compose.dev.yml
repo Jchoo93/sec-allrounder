@@ -1,0 +1,28 @@
+# dev 전용: 로컬 mock Slack 수신기. SLACK_WEBHOOK_URL 이 비어 있으면 notifier 는 여기로만 보낸다(외부 전송 0).
+services:
+  mock-slack:
+    image: ${MOCK_SLACK}
+    build:
+      context: ../services
+      dockerfile: Dockerfile
+      target: mock-slack
+      args:
+        PYTHON_BASE: ${PYTHON_BASE}
+      secrets: [pip_ca]
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  notifier:
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-http://mock-slack:9000/hooks/demo}
+    depends_on:
+      mock-slack:
+        condition: service_healthy
+
+secrets:
+  pip_ca:   # 빌드 전용. 기본은 빈 파일(추가 CA 없음)
+    file: ${PIP_CA_BUNDLE:-./no-extra-ca.pem}
