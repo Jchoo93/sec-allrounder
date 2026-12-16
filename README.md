@@ -2,7 +2,7 @@
 
 > 고객사 서버 **안에서만** 도는 오픈소스 보안 스택과, 그 위의 수집·정규화·알림 레이어.
 > An on-prem, open-source security stack (Wazuh + Falco) with a normalization and alerting layer that keeps customer data inside the customer's network.
-> [English](#english) · [라이선스](#라이선스--license) · 구축·월 관제 서비스 소개는 [`site/`](site/index.html)
+> [English](#english) · [라이선스](#라이선스--license)
 
 
 설치하면 돌아가고, 보안 이벤트가 DB와 Slack까지 도달하는 것을 증명하는 단계입니다.
